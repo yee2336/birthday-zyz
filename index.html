@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>亲爱的朱远征，生日快乐!</title>
+    <style>
+        /* --- 全局样式 --- */
+        :root {
+            --primary-color: #ff6b6b;
+            --bg-color: #fdf6e3;
+            --text-color: #5d5d5d;
+            --page-width: 100%;
+            --page-height: 100vh;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* 禁止默认滚动 */
+            font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        /* --- 翻页容器 (3D 效果) --- */
+        #book-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            perspective: 1500px;
+            cursor: pointer;
+        }
+
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: left center;
+            transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            backface-visibility: hidden; /* 背面隐藏 */
+            z-index: 1;
+        }
+
+        /* 页面层级控制 */
+        .page:nth-child(1) { z-index: 3; }
+        .page:nth-child(2) { z-index: 2; }
+        .page:nth-child(3) { z-index: 1; }
+
+        /* 翻页状态类 */
+        .page.flipped {
+            transform: rotateY(-180deg);
+            pointer-events: none; /* 翻过去后不可点击 */
+        }
+        
+        /* 为了让背面也能显示内容（如果需要），可以移除 backface-visibility，但这里我们主要做单向翻阅体验 */
+        
+        /* --- 第一页：蛋糕 --- */
+        .cake-container {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin-bottom: 30px;
+        }
+        
+        .cake-base {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 80px;
+            background: #f8a5c2;
+            border-radius: 10px 10px 0 0;
+            box-shadow: inset 0 -10px rgba(0,0,0,0.1);
+        }
+        .cake-top {
+            position: absolute;
+            bottom: 80px;
+            width: 80%;
+            left: 10%;
+            height: 60px;
+            background: #ff9ff3;
+            border-radius: 10px 10px 0 0;
+        }
+        .candle {
+            position: absolute;
+            bottom: 140px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 40px;
+            background: repeating-linear-gradient(45deg, #fff, #fff 5px, #74b9ff 5px, #74b9ff 10px);
+            border-radius: 2px;
+        }
+        .flame {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 18px;
+            background: #feca57;
+            border-radius: 50% 50% 20% 20%;
+            animation: flicker 0.5s infinite alternate;
+            box-shadow: 0 0 10px #feca57;
+            cursor: pointer;
+            transition: opacity 0.5s;
+        }
+        .flame.out {
+            opacity: 0;
+            animation: none;
+        }
+        @keyframes flicker {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(1.1); }
+        }
+        
+        .greeting-text {
+            text-align: center;
+            font-size: 1.5rem;
+            color: #ff6b6b;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 1s;
+            margin-top: 20px;
+        }
+        .greeting-text.show {
+            opacity: 1;
+        }
+        .hint {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.8rem;
+            color: #aaa;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* --- 第二页：信件 --- */
+        .letter-paper {
+            background-image: linear-gradient(#eee .1em, transparent .1em);
+            background-size: 100% 1.5em;
+            line-height: 1.5em;
+            padding: 20px 30px;
+            width: 90%;
+            max-width: 500px;
+            height: 80%;
+            overflow-y: auto;
+            font-family: 'KaiTi', 'STKaiti', serif; /* 楷体更像手写信 */
+            font-size: 1rem;
+            color: #333;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        .letter-paper::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ffadad;
+        }
+        .signature {
+            text-align: right;
+            margin-top: 2em;
+            font-weight: bold;
+        }
+
+        /* --- 第三页：地图 --- */
+        .map-title {
+            position: absolute;
+            top: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #555;
+        }
+        .china-map-svg {
+            width: 90%;
+            height: auto;
+            max-height: 70vh;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.1));
+        }
+        .map-path {
+            fill: #e0e0e0;
+            stroke: #fff;
+            stroke-width: 1;
+            transition: fill 0.3s;
+        }
+        .map-path:hover {
+            fill: #dcdcdc;
+        }
+        .city-dot {
+            fill: #ff6b6b;
+            cursor: pointer;
+            transition: r 0.3s, fill 0.3s;
+        }
+        .city-dot:hover {
+            r: 8;
+            fill: #ff4757;
+        }
+        .city-label {
+            font-size: 10px;
+            fill: #555;
+            pointer-events: none;
+            text-anchor: middle;
+        }
+
+        /* --- 模态框 (回忆相册) --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 90%;
+            max-height: 80%;
+            text-align: center;
+            position: relative;
+        }
+        .modal-img {
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 5px;
+            object-fit: contain;
+            cursor: pointer;
+        }
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #333;
+        }
+        .modal-hint {
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        /* 音乐控制 */
+        .music-control {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 50;
+            background: rgba(255,255,255,0.7);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 背景音乐 (请替换 src 为你的音乐文件链接) -->
+    <!-- 提示：手机浏览器通常需要用户交互后才能播放声音，所以我们在第一次点击页面时尝试播放 -->
+    <audio id="bgm" loop>
+        <source src="bgm.mp3"audio/mpeg">
+        您的浏览器不支持音频元素。
+    </audio>
+    
+    <div class="music-control" onclick="toggleMusic()">🎵 音乐: <span id="music-status">关</span></div>
+
+    <div id="book-container" onclick="handlePageClick(event)">
+        
+        <!-- 第一页：蛋糕 -->
+        <div class="page" id="page1">
+            <div class="cake-container" onclick="blowCandle(event)">
+                <div class="cake-base"></div>
+                <div class="cake-top"></div>
+                <div class="candle">
+                    <div class="flame" id="flame"></div>
+                </div>
+            </div>
+            <h1 class="greeting-text" id="greeting">亲爱的朱远征，<br>生日快乐!</h1>
+            <div class="hint">点击蜡烛吹灭它</div>
+        </div>
+
+        <!-- 第二页：信件 -->
+        <div class="page" id="page2">
+            <div class="letter-paper">
+                <p>最亲爱的 zyz 宝宝：</p>
+                <p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;生日快乐我的宝宝！今天是你的 23 岁，也是我们在一起的 1541 天。</p>
+                <p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;在一起四年多我们一起创造了许多回忆，一起去过很多地方，一起做多很多蠢事，我们经历从懵懂到成熟，期间吵过好多好多架，经历异地恋到军恋，一路上多么多么不容易，可是我们都还是深爱着对方，我们都是第一次这么认真的学会爱一个人，感谢宝宝你的理解和包容。</p>
+                <p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;未来也请多多包涵啦，我一直爱你我的宝宝。</p>
+                <div class="signature">
+                    <p>爱你的 pxy</p>
+                    <p>2026.3.24</p>
+                </div>
+            </div>
+            <div class="hint" style="bottom: 10px;">点击翻页看地图</div>
+        </div>
+
+        <!-- 第三页：地图 -->
+        <div class="page" id="page3">
+            <div class="map-title">我们一起去过的地方</div>
+            <!-- 简化的中国地图 SVG (仅用于示意点位，实际项目中建议引入完整的 china.json 或 svg) -->
+            <!-- 这里使用 viewBox 模拟大致轮廓，重点在于点位坐标 -->
+            <svg class="china-map-svg" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+                <!-- 简易背景轮廓 (实际使用时可替换为精细的 SVG 路径) -->
+                <path class="map-path" d="M150,200 Q200,150 300,150 T500,200 T700,250 T750,400 T600,550 T300,550 T100,400 T150,200 Z" fill="#f0f0f0" stroke="#ccc"/>
+                
+                <!-- 城市点位 (坐标仅为示意，需根据真实地图调整) -->
+                <!-- 昆明 -->
+                <g onclick="openMemory('昆明', 'kunming.jpg')" transform="translate(200, 450)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">昆明</text>
+                </g>
+                <!-- 丽江 -->
+                <g onclick="openMemory('丽江', 'lijiang.jpg')" transform="translate(180, 430)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">丽江</text>
+                </g>
+                <!-- 大理 -->
+                <g onclick="openMemory('大理', 'dali.jpg')" transform="translate(190, 440)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">大理</text>
+                </g>
+                <!-- 岳阳 -->
+                <g onclick="openMemory('岳阳', 'yueyang.jpg')" transform="translate(420, 320)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">岳阳</text>
+                </g>
+                <!-- 长沙 -->
+                <g onclick="openMemory('长沙', 'changsha.jpg')" transform="translate(430, 340)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">长沙</text>
+                </g>
+                <!-- 济南 -->
+                <g onclick="openMemory('济南', 'jinan.jpg')" transform="translate(550, 220)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">济南</text>
+                </g>
+                <!-- 武汉 -->
+                <g onclick="openMemory('武汉', 'wuhan.jpg')" transform="translate(480, 300)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">武汉</text>
+                </g>
+                <!-- 萍乡 -->
+                <g onclick="openMemory('萍乡', 'pingxiang.jpg')" transform="translate(410, 350)">
+                    <circle class="city-dot" r="6" />
+                    <text class="city-label" y="-10">萍乡</text>
+                </g>
+            </svg>
+            <div class="hint" style="bottom: 10px;">点击红点查看回忆</div>
+        </div>
+
+    </div>
+
+    <!-- 回忆模态框 -->
+    <div id="memoryModal" class="modal" onclick="closeMemory(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="close-modal" onclick="closeMemoryDirect()">&times;</span>
+            <h3 id="modalCityName">城市名</h3>
+            <!-- 图片区域：点击可切换下一张（如果有数组）或单纯查看 -->
+            <img id="modalImg" class="modal-img" src="" alt="回忆照片" onclick="nextPhoto()">
+            <p class="modal-hint">点击照片切换/关闭</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 状态管理 ---
+        let currentPage = 1;
+        const totalPages = 3;
+        let candleBlown = false;
+        let isMusicPlaying = false;
+        const bgm = document.getElementById('bgm');
+        const musicStatus = document.getElementById('music-status');
+
+        // --- 翻页逻辑 ---
+        function handlePageClick(e) {
+            // 如果点击的是模态框或特定交互元素，不触发翻页
+            if (e.target.closest('.modal') || e.target.closest('.city-dot') || e.target.closest('.cake-container')) {
+                return;
+            }
+
+            // 尝试播放音乐 (浏览器策略需要用户交互)
+            if (!isMusicPlaying) {
+                toggleMusic();
+            }
+
+            if (currentPage === 1 && !candleBlown) {
+                // 第一页必须先吹蜡烛才能翻？或者点击空白处直接翻？
+                // 需求说“点击网页任意处可丝滑翻页”，但第一页有交互。
+                // 这里的逻辑：如果蜡烛没灭，点击空白处也可以翻页，但最好引导先吹蜡烛。
+                // 为了体验流畅，我们允许直接翻页，但如果点了蜡烛就执行吹灭逻辑。
+                goToPage(2);
+            } else if (currentPage < totalPages) {
+                goToPage(currentPage + 1);
+            } else {
+                // 最后一页，翻回第一页？或者不做操作
+                // 这里设计为循环或者停留在最后
+                // goToPage(1); 
+            }
+        }
+
+        function goToPage(pageNum) {
+            const pages = document.querySelectorAll('.page');
+            
+            // 简单的翻页逻辑：将之前的所有页面翻转
+            // 注意：真实的书效果需要复杂的 z-index 和 旋转轴管理
+            // 这里使用简化版：每页独立旋转
+            
+            if (pageNum > currentPage) {
+                // 向后翻
+                for (let i = 1; i < pageNum; i++) {
+                    pages[i-1].classList.add('flipped');
+                }
+                currentPage = pageNum;
+            } else {
+                // 向前翻
+                for (let i = currentPage; i > pageNum; i--) {
+                    pages[i-1].classList.remove('flipped');
+                }
+                currentPage = pageNum;
+            }
+            
+            // 更新 z-index 以确保当前页在最前 (简化处理，依赖 CSS 顺序和 flipped 状态)
+            pages.forEach((p, index) => {
+                if (index + 1 >= currentPage) {
+                    p.style.zIndex = totalPages - index;
+                } else {
+                    p.style.zIndex = index + 1;
+                }
+            });
+        }
+
+        // --- 第一页交互：吹蜡烛 ---
+        function blowCandle(e) {
+            e.stopPropagation(); // 防止触发翻页
+            if (candleBlown) return;
+
+            const flame = document.getElementById('flame');
+            const greeting = document.getElementById('greeting');
+            
+            flame.classList.add('out');
+            candleBlown = true;
+            
+            setTimeout(() => {
+                greeting.classList.add('show');
+            }, 500);
+
+            // 吹灭后自动播放音乐（如果还没播）
+            if (!isMusicPlaying) toggleMusic();
+        }
+
+        // --- 音乐控制 ---
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgm.pause();
+                musicStatus.innerText = "关";
+                isMusicPlaying = false;
+            } else {
+                bgm.play().then(() => {
+                    musicStatus.innerText = "开";
+                    isMusicPlaying = true;
+                }).catch(err => {
+                    console.log("自动播放被阻止，需用户交互", err);
+                    musicStatus.innerText = "点击播放";
+                });
+            }
+        }
+
+        // --- 第三页交互：地图与回忆 ---
+        
+        // 配置每个城市的照片列表 (创作者在此处修改图片链接)
+        // 建议使用图床链接或相对路径
+        const memoryData = {
+            '昆明': ['https://via.placeholder.com/400x300?text=Kunming+1', 'https://via.placeholder.com/400x300?text=Kunming+2'],
+            '丽江': ['https://via.placeholder.com/400x300?text=Lijiang+1'],
+            '大理': ['https://via.placeholder.com/400x300?text=Dali+1', 'https://via.placeholder.com/400x300?text=Dali+2'],
+            '岳阳': ['https://via.placeholder.com/400x300?text=Yueyang+1'],
+            '长沙': ['https://via.placeholder.com/400x300?text=Changsha+1', 'https://via.placeholder.com/400x300?text=Changsha+2'],
+            '济南': ['https://via.placeholder.com/400x300?text=Jinan+1'],
+            '武汉': ['https://via.placeholder.com/400x300?text=Wuhan+1'],
+            '萍乡': ['https://via.placeholder.com/400x300?text=Pingxiang+1']
+        };
+
+        let currentCity = '';
+        let currentPhotoIndex = 0;
+
+        function openMemory(city, placeholderImg) {
+            currentCity = city;
+            currentPhotoIndex = 0;
+            
+            const modal = document.getElementById('memoryModal');
+            const title = document.getElementById('modalCityName');
+            const img = document.getElementById('modalImg');
+
+            title.innerText = city + " 的回忆";
+            
+            // 加载第一张照片
+            if (memoryData[city] && memoryData[city].length > 0) {
+                img.src = memoryData[city][0];
+            } else {
+                img.src = placeholderImg; //  fallback
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function nextPhoto() {
+            if (!memoryData[currentCity]) return;
+            
+            currentPhotoIndex++;
+            if (currentPhotoIndex >= memoryData[currentCity].length) {
+                // 如果看完了，可以选择关闭或者循环
+                closeMemoryDirect();
+                return;
+            }
+            
+            const img = document.getElementById('modalImg');
+            img.style.opacity = 0;
+            setTimeout(() => {
+                img.src = memoryData[currentCity][currentPhotoIndex];
+                img.style.opacity = 1;
+            }, 200);
+        }
+
+        function closeMemory(e) {
+            if (e.target.id === 'memoryModal') {
+                closeMemoryDirect();
+            }
+        }
+
+        function closeMemoryDirect() {
+            document.getElementById('memoryModal').style.display = 'none';
+        }
+
+        // 初始化 z-index
+        document.querySelectorAll('.page').forEach((p, index) => {
+            p.style.zIndex = totalPages - index;
+        });
+
+    </script>
+</body>
+</html>
